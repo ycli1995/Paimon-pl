@@ -7,7 +7,7 @@ Before performing any development task:
 1. Read `.ai/START.md`.
 2. Read the mandatory rules referenced by START.md.
 3. Read the relevant workflow for the current task.
-4. Inspect the relevant source code, tests, and POD before making changes.
+4. Inspect the relevant source code and tests before making changes. Whether POD may be read is governed by `.ai/rules/pod.md`.
 
 Important constraints:
 

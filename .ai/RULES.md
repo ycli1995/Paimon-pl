@@ -6,6 +6,12 @@
 - Prefer simple and maintainable implementations.
 - Do not introduce unnecessary abstractions or complexity.
 - Do not solve hypothetical problems without a concrete requirement.
+- Do not add defensive checks without a clear protection purpose.
+- Avoid repeating validations already guaranteed by the caller or function contract.
+- Prefer explicit function contracts over excessive runtime checks.
+- Do not silently convert invalid inputs into default values unless specified by the API.
+- Preserve meaningful validation at public API boundaries.
+- Do not optimize for the number of checks or lines of code.
 
 ## 2. Minimal Changes
 
