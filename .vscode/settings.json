@@ -1,0 +1,22 @@
+{
+    "files.associations": {
+        "*.pm": "perl",
+        "*.pl": "perl",
+        "*.t": "perl"
+    },
+    "perlnavigator.perlPath": "/usr/bin/perl",
+    "perlnavigator.includePaths": [
+        "$workspaceFolder/lib"
+    ],
+    "perlnavigator.enableWarnings": true,
+    "perlnavigator.perlcriticEnabled": true,
+    "perlnavigator.perlcriticProfile": "$workspaceFolder/.perlcriticrc",
+    "perlnavigator.perltidyEnabled": true,
+    "perlnavigator.perltidyProfile": "$workspaceFolder/.perltidyrc",
+    // "editor.formatOnSave": true,
+    "[perl]": {
+        "editor.defaultFormatter": "bscan.perlnavigator",
+        // "editor.tabSize": 4,
+        // "editor.insertSpaces": true
+    }
+}
