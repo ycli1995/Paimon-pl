@@ -12,15 +12,20 @@ our @ISA    = qw(Exporter);
 our @EXPORT = qw(
     enum
     in_range
+    is_all_defined_scalars
+    is_all_scalars
     is_finite
     is_int
     is_nonempty
     is_nonempty_scalar
+    require_all_defined_scalars
     require_all_nonempty
     require_all_nonempty_scalars
+    require_all_scalars
     require_defined
     require_dir
     require_enum
+    require_file
     require_finite
     require_key
     require_key_defined
@@ -31,6 +36,7 @@ our @EXPORT = qw(
     require_numeric
     require_only_keys
     require_ref
+    require_scalar
 );
 
 # Label used at the head of every validation error: the first frame outside
@@ -79,6 +85,18 @@ sub require_dir {
     stop("$func: $name must be a non-empty string.")          unless (is_nonempty_scalar($path));
     stop("$func: $name must be an existing directory: $path") unless (-e $path);
     stop("$func: $name is not a directory: $path")            unless (-d $path);
+
+    return;
+}
+
+sub require_file {
+    my ($path, $name) = @_;
+
+    my $func = _func_chain();
+
+    stop("$func: $name must be a non-empty string.")     unless (is_nonempty_scalar($path));
+    stop("$func: $name must be an existing file: $path") unless (-e $path);
+    stop("$func: $name is not a file: $path")            unless (-f $path);
 
     return;
 }
@@ -270,6 +288,14 @@ sub require_nonempty_scalar {
     stop("$func: $name must be a non-empty scalar.");
 }
 
+sub require_scalar {
+    my ($value, $name) = @_;
+    return unless (ref $value);
+
+    my $func = _func_chain();
+    stop("$func: $name must be a scalar.");
+}
+
 sub require_all_nonempty {
     my ($values, $name) = @_;
 
@@ -296,6 +322,46 @@ sub require_all_nonempty_scalars {
     }
 
     return;
+}
+
+sub is_all_scalars {
+    my ($values) = @_;
+
+    return 0 unless (ref($values) eq 'ARRAY');
+    foreach (@{$values}) {
+        return 0 if (ref $_);
+    }
+    return 1;
+}
+
+sub is_all_defined_scalars {
+    my ($values) = @_;
+
+    return 0 unless (ref($values) eq 'ARRAY');
+    foreach (@{$values}) {
+        return 0 if (!defined $_ || ref $_);
+    }
+    return 1;
+}
+
+sub require_all_scalars {
+    my ($values, $name) = @_;
+
+    require_ref($values, "ARRAY", '$values');
+    return if (is_all_scalars($values));
+
+    my $func = _func_chain();
+    stop("$func: $name must contain only scalars.");
+}
+
+sub require_all_defined_scalars {
+    my ($values, $name) = @_;
+
+    require_ref($values, "ARRAY", '$values');
+    return if (is_all_defined_scalars($values));
+
+    my $func = _func_chain();
+    stop("$func: $name must contain only defined scalars.");
 }
 
 sub require_key {

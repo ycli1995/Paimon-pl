@@ -50,3 +50,36 @@ Do not repeatedly expand the scope of a completed task.
 - Do not turn individual review findings into permanent rules.
 - New rules require explicit user approval.
 - Prefer updating existing instructions over creating new files.
+
+## 7. Function Reuse
+
+Before implementing new functionality, inspect the existing codebase for functions that already provide the required behavior.
+
+- Prefer reusing existing project functions over writing new implementations of the same or similar functionality.
+- Search for existing functions by purpose and behavior, not only by function name.
+- Check relevant modules, utilities, parent classes, and existing dependencies before introducing a new helper.
+- Do not create temporary, local, anonymous, or private helper functions when an existing function can reasonably handle the task.
+- Do not duplicate validation, conversion, path handling, error handling, or other common operations already implemented by existing functions.
+- If an existing function can be reasonably extended without breaking its existing contract, consider extending it instead of creating another function.
+- Do not modify an existing function's public behavior or API solely to accommodate a new use case without approval.
+- Do not force reuse when the existing function has a different responsibility, incompatible semantics, or would become unnecessarily complex.
+
+Before introducing a new reusable function, explain why existing functions cannot adequately fulfill the requirement.
+
+Prefer a single, well-maintained implementation over multiple similar implementations.
+
+### Partial Function Reuse
+
+When an existing function only partially satisfies a requirement:
+
+- Reuse the existing function for the behavior it already supports.
+- Implement only the missing behavior with additional logic or a new helper function.
+- Do not reimplement the entire operation merely because the existing function cannot fulfill the complete requirement.
+- Keep new logic focused on the functionality that is genuinely missing.
+- Preserve the existing function's behavior and contract.
+- Avoid duplicating functionality already provided by the existing function, even when additional processing is required afterward.
+
+Prefer composing existing functions with minimal additional logic over replacing them with a new implementation.
+
+Do not introduce a new helper function if a small amount of additional logic in the existing workflow is sufficient.
+

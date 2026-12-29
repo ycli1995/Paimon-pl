@@ -491,6 +491,54 @@ subtest 'is_nonempty_scalar - long and wide strings' => sub {
     is(is_nonempty_scalar("\x{4f60}"), 1, 'returns true for a wide character string');
 };
 
+# require_scalar #####################
+subtest 'require_scalar - scalars' => sub {
+    my %tmp;
+    my @cases = (
+        [ 'hello',         'a non-empty string' ],
+        [ '',              'an empty string' ],
+        [ '0',             'the string "0"' ],
+        [ 0,               'numeric zero' ],
+        [ 0.5,             'a fractional number' ],
+        [ ' ',             'a whitespace string' ],
+        [ $tmp{undef_key}, 'an undefined hash key' ],
+        [ undef,           'a literal undef' ],
+    );
+
+    foreach my $case (@cases) {
+        my ($value, $desc) = @{$case};
+        is(
+            require_scalar($value, 'name'), undef,
+            "require_scalar accepts $desc"
+        );
+    }
+};
+
+subtest 'require_scalar - references and handles' => sub {
+    my @cases = (
+        [ {},               'a hashref' ],
+        [ [],               'an arrayref' ],
+        [ sub { },          'a coderef' ],
+        [ \'abc',           'a scalar ref' ],
+        [ TestClass->new(), 'a blessed object' ],
+    );
+
+    foreach my $case (@cases) {
+        my ($value, $desc) = @{$case};
+        dies_for(
+            sub { require_scalar($value, 'name') },
+            "require_scalar dies for $desc"
+        );
+    }
+
+    open my $fh, '<', $0 or die "cannot open $0: $!";
+    dies_for(
+        sub { require_scalar($fh, 'name') },
+        'require_scalar dies for a filehandle'
+    );
+    close $fh;
+};
+
 # require_all_nonempty ###############
 subtest 'require_all_nonempty - valid arrays' => sub {
     my @cases = (
@@ -575,6 +623,80 @@ subtest 'require_all_nonempty_scalars - invalid container' => sub {
     );
 };
 
+subtest 'is_all_scalars' => sub {
+
+    # is_all_scalars / require_all_scalars ####
+    # Cases shared by the predicate and its require_ counterpart: [ values, expected, desc ]
+    my @cases = (
+        [ [ 'first', '0', '', ' ' ], 1, 'an array of scalars' ],
+        [ [],                        1, 'an empty array' ],
+        [ [ 'first', 'second' ],         1, 'plain strings' ],
+        [ [ 'first', undef ],            1, 'an undefined element' ],
+        [ [ undef,   undef ],            1, 'undefined elements only' ],
+        [ [ 'first', [] ],               0, 'an arrayref element' ],
+        [ [ 'first', {} ],               0, 'a hashref element' ],
+        [ [ 'first', sub { } ],          0, 'a coderef element' ],
+        [ [ 'first', \'abc' ],           0, 'a scalar ref element' ],
+        [ [ 'first', TestClass->new() ], 0, 'a blessed object element' ],
+        [ 'not_array', 0, 'a non-arrayref' ],
+        [ { a => 1 },  0, 'a hashref' ],
+    );
+
+    foreach (@cases) {
+        my ($values, $expected, $desc) = @{$_};
+        is(is_all_scalars($values), $expected, "is_all_scalars: $desc");
+        if ($expected) {
+            is(
+                eval { require_all_scalars($values, 'values'); }, undef,
+                "require_all_scalars accepts $desc"
+            );
+            next;
+        }
+        dies_for(
+            sub { require_all_scalars($values, 'values') },
+            "require_all_scalars dies for $desc"
+        );
+    }
+};
+
+subtest 'is_all_defined_scalars - shared cases' => sub {
+
+    # is_all_defined_scalars / require_all_defined_scalars ####
+    # Cases shared by the predicate and its require_ counterpart: [ values, expected, desc ]
+    my @cases = (
+        [ [ 'first', '0', '', ' ' ], 1, 'defined scalars' ],
+        [ [],                        1, 'an empty array' ],
+        [ [ 'first', 'second' ],         1, 'plain strings' ],
+        [ [ 'first', undef ],            0, 'an undefined element' ],
+        [ [ undef,   undef ],            0, 'undefined elements only' ],
+        [ [ 'first', [] ],               0, 'an arrayref element' ],
+        [ [ 'first', {} ],               0, 'a hashref element' ],
+        [ [ 'first', sub { } ],          0, 'a coderef element' ],
+        [ [ 'first', \'abc' ],           0, 'a scalar ref element' ],
+        [ [ 'first', TestClass->new() ], 0, 'a blessed object element' ],
+        [ 'not_array', 0, 'a non-arrayref' ],
+        [ { a => 1 },  0, 'a hashref' ],
+    );
+    foreach (@cases) {
+        my ($values, $expected, $desc) = @{$_};
+        is(
+            is_all_defined_scalars($values), $expected,
+            "is_all_defined_scalars: $desc"
+        );
+        if ($expected) {
+            is(
+                eval { require_all_defined_scalars($values, 'values'); }, undef,
+                "require_all_defined_scalars accepts $desc"
+            );
+            next;
+        }
+        dies_for(
+            sub { require_all_defined_scalars($values, 'values') },
+            "require_all_defined_scalars dies for $desc"
+        );
+    }
+};
+
 # require_defined ####################
 subtest 'require_defined - defined values' => sub {
     my @cases = (
@@ -636,6 +758,53 @@ subtest 'require_dir - invalid path values' => sub {
         dies_for(
             sub { require_dir($path, '$dir') },
             "require_dir dies for $desc"
+        );
+    }
+};
+
+# require_file #######################
+subtest 'require_file - existing file' => sub {
+    my $tmp_dir = tempdir(CLEANUP => 1);
+    my $file    = catfile($tmp_dir, 'file.txt');
+    open my $fh, '>', $file or die "cannot create $file: $!";
+    close $fh;
+
+    is(
+        require_file($file, '$file'), undef,
+        'require_file accepts an existing regular file'
+    );
+};
+
+subtest 'require_file - missing or non-file paths' => sub {
+    my $tmp_dir = tempdir(CLEANUP => 1);
+    my $dir     = catfile($tmp_dir, 'subdir');
+    mkdir $dir or die "cannot create $dir: $!";
+
+    my @cases = (
+        [ $dir,                         'a directory' ],
+        [ catfile($tmp_dir, 'missing'), 'a missing path' ],
+    );
+
+    foreach my $case (@cases) {
+        my ($path, $desc) = @{$case};
+        dies_for(
+            sub { require_file($path, '$file') },
+            "require_file dies for $desc"
+        );
+    }
+};
+
+subtest 'require_file - invalid path values' => sub {
+    my @cases = (
+        [ '',    'an empty string' ],
+        [ undef, 'undef' ],
+    );
+
+    foreach my $case (@cases) {
+        my ($path, $desc) = @{$case};
+        dies_for(
+            sub { require_file($path, '$file') },
+            "require_file dies for $desc"
         );
     }
 };
