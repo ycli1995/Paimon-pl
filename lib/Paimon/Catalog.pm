@@ -26,15 +26,40 @@ sub new {
     stop("new: takes no arguments.") if (@args);
 
     my $self = {
-        parent   => undef,
-        file     => '',
-        name     => '',
-        subtrees => [],
-        is_last  => 1,
+        _parent   => undef,
+        _file     => '',
+        _name     => '',
+        _subtrees => [],
+        _is_last  => 1,
     };
 
     bless $self, $class;
     return $self;
+}
+
+# Read-only accessors: a node is created and attached by new() and subtree(),
+# and everything outside this package reads it through these instead of the
+# hash. There are no setters, because the tree is only ever built downwards.
+sub parent {
+    my ($self) = @_;
+    return $self->{_parent};
+}
+
+sub file {
+    my ($self) = @_;
+    return $self->{_file};
+}
+
+sub name {
+    my ($self) = @_;
+    return $self->{_name};
+}
+
+# The children in rendering order; the list belongs to the node, callers only
+# read it.
+sub subtrees {
+    my ($self) = @_;
+    return $self->{_subtrees};
 }
 
 sub subtree {
@@ -44,14 +69,14 @@ sub subtree {
     require_nonempty_scalar($name, '$name');
 
     my $tree = ref($self)->new();
-    $tree->{parent} = $self;
-    $tree->{file}   = $file;
-    $tree->{name}   = $name;
+    $tree->{_parent} = $self;
+    $tree->{_file}   = $file;
+    $tree->{_name}   = $name;
 
-    if (@{ $self->{subtrees} }) {
-        $self->{subtrees}->[-1]->{is_last} = 0;
+    if (@{ $self->{_subtrees} }) {
+        $self->{_subtrees}->[-1]->{_is_last} = 0;
     }
-    push @{ $self->{subtrees} }, $tree;
+    push @{ $self->{_subtrees} }, $tree;
 
     return $tree;
 }
@@ -62,17 +87,17 @@ sub dump_catalog {
     my ($self) = @_;
 
     my $out   = "";
-    my @stack = map { [ '', $_ ] } reverse @{ $self->{subtrees} };
+    my @stack = map { [ '', $_ ] } reverse @{ $self->{_subtrees} };
 
     while (my $next = pop @stack) {
         my ($prefix, $tree) = @{$next};
 
-        my $branch       = $tree->{is_last} ? $scaffold{ending} : $scaffold{branch};
-        my $child_prefix = $prefix . ($tree->{is_last} ? $scaffold{indent} : $scaffold{long});
+        my $branch       = $tree->{_is_last} ? $scaffold{ending} : $scaffold{branch};
+        my $child_prefix = $prefix . ($tree->{_is_last} ? $scaffold{indent} : $scaffold{long});
 
-        $out .= $prefix . $branch . $tree->{file} . $separator . $tree->{name} . "\n";
+        $out .= $prefix . $branch . $tree->{_file} . $separator . $tree->{_name} . "\n";
 
-        push @stack, map { [ $child_prefix, $_ ] } reverse @{ $tree->{subtrees} };
+        push @stack, map { [ $child_prefix, $_ ] } reverse @{ $tree->{_subtrees} };
     }
     return $out;
 }

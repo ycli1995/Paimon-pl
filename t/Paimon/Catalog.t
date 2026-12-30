@@ -88,10 +88,10 @@ EXPECTED
 subtest 'new builds an empty root' => sub {
     my $root = Paimon::Catalog->new();
 
-    is($root->{parent}, undef, 'root has no parent');
-    is($root->{file},   '',    'file defaults to an empty string');
-    is($root->{name},   '',    'name defaults to an empty string');
-    is_deeply($root->{subtrees}, [], 'root has no subtrees');
+    is($root->parent, undef, 'root has no parent');
+    is($root->file,   '',    'file defaults to an empty string');
+    is($root->name,   '',    'name defaults to an empty string');
+    is_deeply($root->subtrees, [], 'root has no subtrees');
     is($root->dump_catalog(), '', 'an empty root dumps nothing');
 
     my $with_options = eval { Paimon::Catalog->new(file => 'x.txt') };
@@ -102,8 +102,8 @@ subtest 'subtree creates and attaches a node' => sub {
     my $root  = Paimon::Catalog->new();
     my $child = $root->subtree('child.txt', 'Child');
 
-    is($child->{parent},               $root,             'the node records its parent');
-    is(scalar(@{ $root->{subtrees} }), 1,                 'the node is added to the parent');
+    is($child->parent,               $root,               'the node records its parent');
+    is(scalar(@{ $root->subtrees }), 1,                   'the node is added to the parent');
     is($root->dump_catalog(), "└── child.txt    Child\n", 'the node is dumped under the root');
 };
 
@@ -122,7 +122,7 @@ subtest 'subtree requires a non-empty file and name' => sub {
     my $empty_file = eval { $root->subtree('', 'Name') };
     ok(!defined $empty_file, 'subtree with an empty file dies');
 
-    is(scalar(@{ $root->{subtrees} }), 0, 'no subtree was added');
+    is(scalar(@{ $root->subtrees }), 0, 'no subtree was added');
 };
 
 subtest 'dump_catalog is repeatable' => sub {
