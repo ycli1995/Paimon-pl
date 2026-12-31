@@ -165,7 +165,7 @@ sub write_shell {
 
     open my $fh, ">", $file or stop("write_shell: cannot open '$file': $!");
     print $fh "#!/bin/bash\n";
-    print $fh "set -e\n";
+    print $fh "set -euo pipefail\n";
     foreach my $cmd (@{$cmds}) {
         next if (!defined $cmd || $cmd eq '');
         print $fh "$cmd\n";

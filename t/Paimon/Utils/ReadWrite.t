@@ -679,7 +679,7 @@ subtest 'read_shell - invalid arguments' => sub {
 };
 
 # write_shell ######################
-subtest 'write_shell - shebang, set -e and commands' => sub {
+subtest 'write_shell - shebang, set -euo pipefail and commands' => sub {
     my $tmp_dir  = tempdir(CLEANUP => 1);
     my $tmp_file = "$tmp_dir/script.sh";
 
@@ -688,8 +688,8 @@ subtest 'write_shell - shebang, set -e and commands' => sub {
 
     is(
         slurp($tmp_file),
-        "#!/bin/bash\nset -e\necho \"task 1\"\nmkdir -p output\necho \"task 2\"\n",
-        'the shebang and set -e come first, then one line per command'
+        "#!/bin/bash\nset -euo pipefail\necho \"task 1\"\nmkdir -p output\necho \"task 2\"\n",
+        'the shebang and set -euo pipefail come first, then one line per command'
     );
 };
 
@@ -701,7 +701,7 @@ subtest 'write_shell - skips empty and undefined commands' => sub {
 
     is(
         slurp($tmp_file),
-        "#!/bin/bash\nset -e\necho \"a\"\n0\necho \"b\"\n",
+        "#!/bin/bash\nset -euo pipefail\necho \"a\"\n0\necho \"b\"\n",
         'empty strings and undef are skipped, while "0" is written'
     );
 };
@@ -714,7 +714,7 @@ subtest 'write_shell - empty command list' => sub {
 
     is(
         slurp($tmp_file),
-        "#!/bin/bash\nset -e\n",
+        "#!/bin/bash\nset -euo pipefail\n",
         'an empty command list writes only the two header lines'
     );
 };
